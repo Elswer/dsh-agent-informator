@@ -48,5 +48,18 @@ jobs:
       - name: Обновить npm
         run: npm install -g npm@latest
 
+      - name: Проверить, не опубликована ли версия
+        id: published
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          NAME=$(node -p "require('./package.json').name")
+          if npm view "${NAME}@${PKG}" version >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Версия ${PKG} уже в npm — публикация пропущена."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Опубликовать в npm
+        if: steps.published.outputs.exists != 'true'
         run: npm publish --provenance --access public
