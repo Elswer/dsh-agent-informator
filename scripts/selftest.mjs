@@ -324,8 +324,9 @@ const CLOCK = new Date(2026, 10, 20, 19, 42)
     relative === join(PACKAGE_ROOT, 'sounds', 'custom.wav'),
     relative,
   )
-  const absolute = resolveSoundFile('win32', 'question', 'X:/custom/q.wav')
-  check('абсолютный путь конфига не переписывается', absolute === 'X:/custom/q.wav', absolute)
+  const absoluteConfig = WINDOWS ? 'X:/custom/q.wav' : '/custom/q.wav'
+  const absolute = resolveSoundFile('win32', 'question', absoluteConfig)
+  check('абсолютный путь конфига не переписывается', absolute === absoluteConfig, absolute)
 }
 
 // 13. Аварийный выключатель через окружение — без правки конфига.
@@ -650,8 +651,10 @@ if (WINDOWS) {
 // ---------------------------------------------------------------------------
 
 const ESCALATION_REASON = 'escalate sandbox to danger-full-access: Нужно сохранить утверждённое ТЗ рядом с ТЗ'
-const OUTSIDE_PATH = 'D:\\Клиенты\\ТЗ_v1.1.docx'
-const INSIDE_CWD = 'D:\\Разработка\\Work_Design'
+const OUTSIDE_PATH = WINDOWS ? 'D:\\Клиенты\\ТЗ_v1.1.docx' : '/Клиенты/ТЗ_v1.1.docx'
+const INSIDE_CWD = WINDOWS ? 'D:\\Разработка\\Work_Design' : '/Разработка/Work_Design'
+const WORK_CWD = WINDOWS ? 'D:\\work' : '/work'
+const WORK_FILE = join(WORK_CWD, 'a.txt')
 
 {
   // Т-08: эскалация — режим и обоснование в третьей строке.
@@ -684,8 +687,8 @@ const INSIDE_CWD = 'D:\\Разработка\\Work_Design'
   const plain = buildApprovalCard({
     toolName: 'write',
     reason: 'hook requires approval',
-    target: { text: 'D:\\work\\a.txt', path: 'D:\\work\\a.txt' },
-    cwd: 'D:\\work',
+    target: { text: WORK_FILE, path: WORK_FILE },
+    cwd: WORK_CWD,
     currentMode: 'workspace-write',
     now: CLOCK,
   })
@@ -711,15 +714,17 @@ const INSIDE_CWD = 'D:\\Разработка\\Work_Design'
 
   // Т-11: признак «вне папки».
   check('Т-11 путь вне cwd — outside', pathRelation(OUTSIDE_PATH, INSIDE_CWD) === 'outside', pathRelation(OUTSIDE_PATH, INSIDE_CWD))
-  check('Т-11 путь внутри cwd — inside', pathRelation(`${INSIDE_CWD}\\sub\\a.txt`, INSIDE_CWD) === 'inside', '')
+  check('Т-11 путь внутри cwd — inside', pathRelation(join(INSIDE_CWD, 'sub', 'a.txt'), INSIDE_CWD) === 'inside', '')
   check('Т-11 сам cwd — inside', pathRelation(INSIDE_CWD, INSIDE_CWD) === 'inside', '')
-  check('Т-11 относительный путь — inside', pathRelation('sub\\a.txt', INSIDE_CWD) === 'inside', '')
-  check(
-    'Т-11 регистр Windows не важен',
-    pathRelation('d:\\разработка\\work_design\\x.txt', INSIDE_CWD) === 'inside',
-    pathRelation('d:\\разработка\\work_design\\x.txt', INSIDE_CWD),
-  )
-  check('Т-11 префикс-ловушка: Work_Design2 — outside', pathRelation('D:\\Разработка\\Work_Design2\\x', INSIDE_CWD) === 'outside', '')
+  check('Т-11 относительный путь — inside', pathRelation(join('sub', 'a.txt'), INSIDE_CWD) === 'inside', '')
+  if (WINDOWS) {
+    check(
+      'Т-11 регистр Windows не важен',
+      pathRelation('d:\\разработка\\work_design\\x.txt', INSIDE_CWD) === 'inside',
+      pathRelation('d:\\разработка\\work_design\\x.txt', INSIDE_CWD),
+    )
+  }
+  check('Т-11 префикс-ловушка: Work_Design2 — outside', pathRelation(join(`${INSIDE_CWD}2`, 'x'), INSIDE_CWD) === 'outside', '')
   check('Т-11 без пути — unknown', pathRelation('', INSIDE_CWD) === 'unknown', '')
   check('Т-11 без cwd — unknown', pathRelation(OUTSIDE_PATH, '') === 'unknown', '')
   check('Т-11 isOutsidePath согласован', isOutsidePath(OUTSIDE_PATH, INSIDE_CWD) === true, '')
@@ -769,7 +774,7 @@ const INSIDE_CWD = 'D:\\Разработка\\Work_Design'
   check('Т-16 displayReason.en при английском языке', displayEn.detail2 === 'причина: Allow the hook', displayEn.detail2)
 
   // Т-25: предел длины пути.
-  const longPath = `D:\\${'глубоко\\'.repeat(40)}файл.docx`
+  const longPath = join(INSIDE_CWD, ...Array.from({ length: 40 }, () => 'глубоко'), 'файл.docx')
   const truncated = buildApprovalCard({
     toolName: 'write',
     reason: ESCALATION_REASON,
@@ -808,19 +813,21 @@ const INSIDE_CWD = 'D:\\Разработка\\Work_Design'
 {
   const write = toolCallTarget('write', JSON.stringify({ path: OUTSIDE_PATH }), INSIDE_CWD)
   check('target: path из аргументов', write.text === OUTSIDE_PATH && write.path === OUTSIDE_PATH, JSON.stringify(write))
-  const edit = toolCallTarget('edit', JSON.stringify({ file_path: 'D:\\work\\a.txt' }), INSIDE_CWD)
-  check('target: file_path как альтернатива path', edit.text === 'D:\\work\\a.txt', JSON.stringify(edit))
-  const relative = toolCallTarget('write', JSON.stringify({ path: 'src\\a.ts' }), INSIDE_CWD)
-  check('target: относительный путь разрешается от cwd', relative.path === `${INSIDE_CWD}\\src\\a.ts`, relative.path)
-  const pwsh = toolCallTarget('pwsh', JSON.stringify({ command: 'Copy-Item a D:\\Клиенты\\b', workdir: 'D:\\work' }), INSIDE_CWD)
+  const edit = toolCallTarget('edit', JSON.stringify({ file_path: WORK_FILE }), INSIDE_CWD)
+  check('target: file_path как альтернатива path', edit.text === WORK_FILE, JSON.stringify(edit))
+  const relative = toolCallTarget('write', JSON.stringify({ path: join('src', 'a.ts') }), INSIDE_CWD)
+  check('target: относительный путь разрешается от cwd', relative.path === join(INSIDE_CWD, 'src', 'a.ts'), relative.path)
+  const pwsh = toolCallTarget('pwsh', JSON.stringify({ command: 'Copy-Item a D:\\Клиенты\\b', workdir: WORK_CWD }), INSIDE_CWD)
   check('target: pwsh — показывается команда', pwsh.text.startsWith('Copy-Item'), pwsh.text)
-  check('target: pwsh — workdir остаётся базой проверки', pwsh.path === 'D:\\work', pwsh.path)
+  check('target: pwsh — workdir остаётся базой проверки', pwsh.path === WORK_CWD, pwsh.path)
   const pwshRelative = toolCallTarget('pwsh', JSON.stringify({ command: 'dir', workdir: 'sub' }), INSIDE_CWD)
-  check('target: относительный workdir — от cwd', pwshRelative.path === `${INSIDE_CWD}\\sub`, pwshRelative.path)
-  const patch = toolCallTarget('apply_patch', JSON.stringify({ input: '*** Begin Patch\n*** Update File: D:\\Клиенты\\c.docx\n' }), INSIDE_CWD)
-  check('target: apply_patch — путь из заголовка патча', patch.text === 'D:\\Клиенты\\c.docx', patch.text)
+  check('target: относительный workdir — от cwd', pwshRelative.path === join(INSIDE_CWD, 'sub'), pwshRelative.path)
+  const patchPath = join(WINDOWS ? 'D:\\Клиенты' : '/Клиенты', 'c.docx')
+  const patch = toolCallTarget('apply_patch', JSON.stringify({ input: `*** Begin Patch\n*** Update File: ${patchPath}\n` }), INSIDE_CWD)
+  check('target: apply_patch — путь из заголовка патча', patch.text === patchPath, patch.text)
   check('target: не JSON — пусто', toolCallTarget('write', 'not json', INSIDE_CWD).text === '', '')
-  check('target: аргументы-объект тоже принимаются', toolCallTarget('write', { path: 'D:\\work\\x' }, INSIDE_CWD).text === 'D:\\work\\x', '')
+  const objectPath = join(WORK_CWD, 'x')
+  check('target: аргументы-объект тоже принимаются', toolCallTarget('write', { path: objectPath }, INSIDE_CWD).text === objectPath, '')
   check('target: неизвестный инструмент без пути — пусто', toolCallTarget('noop', '{}', INSIDE_CWD).text === '', '')
 }
 
@@ -831,7 +838,7 @@ const INSIDE_CWD = 'D:\\Разработка\\Work_Design'
 {
   const cache = createToolCallCache(200)
   for (let i = 0; i < 250; i += 1) {
-    cache.remember('s', `c${i}`, 'write', JSON.stringify({ path: `D:\\w\\${i}.txt` }), 'D:\\w')
+    cache.remember('s', `c${i}`, 'write', JSON.stringify({ path: join(WORK_CWD, `${i}.txt`) }), WORK_CWD)
   }
   check('Т-24 кэш: предел 200 записей', cache.size('s') === 200, `size=${cache.size('s')}`)
   check('Т-24 кэш: вытесняются самые старые', cache.lookup('s', 'c0') === undefined, 'c0 должен быть вытеснен')
@@ -841,9 +848,11 @@ const INSIDE_CWD = 'D:\\Разработка\\Work_Design'
   check('Т-24 кэш: пустой sessionId игнорируется', createToolCallCache(2).size(undefined) === 0, '')
   check('Т-24 кэш: несколько чатов независимы', (() => {
     const multi = createToolCallCache(5)
-    multi.remember('a', 'x', 'write', JSON.stringify({ path: 'D:\\a\\1' }), 'D:\\a')
-    multi.remember('b', 'x', 'write', JSON.stringify({ path: 'D:\\b\\1' }), 'D:\\b')
-    return multi.sessionCount() === 2 && multi.lookup('a', 'x')?.path === 'D:\\a\\1' && multi.lookup('b', 'x')?.path === 'D:\\b\\1'
+    const a = join(WORK_CWD, 'a', '1')
+    const b = join(WORK_CWD, 'b', '1')
+    multi.remember('a', 'x', 'write', JSON.stringify({ path: a }), WORK_CWD)
+    multi.remember('b', 'x', 'write', JSON.stringify({ path: b }), WORK_CWD)
+    return multi.sessionCount() === 2 && multi.lookup('a', 'x')?.path === a && multi.lookup('b', 'x')?.path === b
   })(), '')
 }
 

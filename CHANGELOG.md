@@ -11,6 +11,7 @@
   `bugs`, ограничение `engines.dsh`, `CHANGELOG.md`.
 - Добавлены CI и workflow публикации в npm по тегу `v*`, инструкция
   `PUBLISHING.md`.
+- Самопроверка использует пути текущей ОС и проходит на Linux и Windows.
 - `npm test` — короткий алиас для `node scripts/selftest.mjs`.
 
 ## 0.5.1
