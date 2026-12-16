@@ -1,0 +1,19 @@
+# dsh-agent-informator: съёмный бандл-патч.
+#
+# Патч применяется, когда пакет добавлен в dsh.profile.bundles профиля.
+# Он вставляет сам плагин в дерево загрузчика.
+- insert:
+    - id: agent-informator
+      name: dsh-agent-informator
+      config:
+        # enabled — звук, toast — карточка у часов. Это два независимых канала.
+        enabled: true
+        toast: true
+        toastOnTurn: true
+        # Карточка на каждый вопрос включена: смысл канала — видеть у часов, что
+        # чат ждёт ответа. Явный false в патче профиля уважается.
+        toastOnQuestion: true
+        # 'outside' — только запросы за пределы рабочей папки; 'all' — все
+        # подтверждения; 'off' — не показывать.
+        toastOnApproval: outside
+        toastDuration: long

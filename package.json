@@ -1,0 +1,61 @@
+{
+  "name": "dsh-agent-informator",
+  "version": "0.6.0",
+  "description": "Звук и карточка у часов: агент закончил ход, задал вопрос или просит доступ вне рабочей папки.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "notification",
+    "sound",
+    "toast",
+    "windows",
+    "cordis"
+  ],
+  "license": "MIT",
+  "author": "Elswer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Elswer/dsh-agent-informator.git"
+  },
+  "homepage": "https://github.com/Elswer/dsh-agent-informator#readme",
+  "bugs": {
+    "url": "https://github.com/Elswer/dsh-agent-informator/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib",
+    "scripts",
+    "locale",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node scripts/selftest.mjs",
+    "selftest": "node scripts/selftest.mjs",
+    "check": "node --check lib/index.js && node --check scripts/selftest.mjs && node --check scripts/toast-e2e.mjs && node --check scripts/make-live-cards.mjs && node --check scripts/pack.mjs",
+    "pack": "node scripts/pack.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.2"
+  }
+}

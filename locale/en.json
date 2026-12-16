@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Agent notifications",
+    "description": "Plays a sound and shows a Windows notification when an agent finishes a turn, asks a question, or requests access outside the working folder."
+  }
+}

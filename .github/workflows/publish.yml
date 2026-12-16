@@ -1,0 +1,52 @@
+name: Publish
+
+# Публикация только по тегу v* (например, v0.6.0).
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write # npm Trusted Publishing (OIDC)
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          # Не добавляйте registry-url: подставленный пустой NODE_AUTH_TOKEN
+          # перекрывает OIDC, и npm publish отвечает 404.
+
+      - name: Проверить совпадение тега и версии package.json
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$PKG" != "$TAG" ]; then
+            echo "package.json: $PKG, тег: $TAG — тег должен указывать на версию из манифеста"
+            exit 1
+          fi
+
+      - name: Проверить отсутствие runtime-зависимостей
+        run: |
+          node -e "
+            const pkg = require('./package.json');
+            const deps = Object.keys(pkg.dependencies ?? {});
+            if (deps.length > 0) {
+              console.error('dependencies должны быть пусты: ' + deps.join(', '));
+              process.exit(1);
+            }
+          "
+
+      - name: Самопроверка
+        run: npm test
+
+      - name: Обновить npm
+        run: npm install -g npm@latest
+
+      - name: Опубликовать в npm
+        run: npm publish --provenance --access public
