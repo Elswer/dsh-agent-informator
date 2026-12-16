@@ -18,7 +18,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # npm@latest (12.x) требует Node ^22.22.2 || ^24.15.0 || >=26.
+          # Node 24 также поддерживает Trusted Publishing и provenance.
+          node-version: '24'
           # Не добавляйте registry-url: подставленный пустой NODE_AUTH_TOKEN
           # перекрывает OIDC, и npm publish отвечает 404.
 
