@@ -1,7 +1,9 @@
 # Публикация плагина
 
-Порядок: приватный репозиторий → проверка установки из него → public →
-публикация в npm. До прохождения проверки репозиторий не делайте публичным.
+Статус на 16.12.2026: репозиторий public; пакет
+`dsh-agent-informator@0.6.0` опубликован в npm; Trusted Publishing для
+GitHub Actions настроен. Ниже — выполненный порядок первой публикации и
+инструкция для следующих версий.
 
 ## 1. Перед первым коммитом
 
@@ -98,22 +100,35 @@ git clone https://github.com/Elswer/dsh-agent-informator.git
 ## 4. Первая публикация в npm
 
 Публикация в GitHub не делает пакет доступным для `dsh plugin add`: для этого
-нужен npm (или локальный `.tgz`). Имя `dsh-agent-informator` в npm свободно.
+нужен npm (или локальный `.tgz`). Пакет `dsh-agent-informator@0.6.0`
+опубликован 16.12.2026. Для аккаунта npm `elswer` включена 2FA
+(auth-and-writes, security key/passkey).
 
-1. Войдите в npm: `npm login` (нужен включённый 2FA).
-2. Опубликуйте вручную:
+Первичная настройка (уже выполнена):
+
+1. Войдите в npm из интерактивного терминала: `npm login --auth-type=web`.
+2. Опубликуйте первую версию вручную:
 
 ```powershell
 npm publish --access public
 ```
 
-3. Проверьте: `npm view dsh-agent-informator version` → `0.6.0`.
-4. На npmjs.com откройте пакет → **Settings → Trusted Publishing** →
-   **GitHub Actions**:
-   - Organization or user: `Elswer`;
-   - Repository: `dsh-agent-informator`;
-   - Workflow filename: `publish.yml`;
-   - Environment: оставьте пустым.
+   npm запросит подтверждение passkey в браузере. После отправки реестр
+   несколько минут обрабатывает новый пакет, поэтому `npm view` может
+   временно показывать только служебную версию `0.0.0-stage`.
+3. Создайте доверенного публикатора GitHub Actions:
+
+```powershell
+npm trust github dsh-agent-informator `
+  --file publish.yml `
+  --repository Elswer/dsh-agent-informator `
+  --allow-publish --yes
+```
+
+   npm запросит подтверждение passkey и вернёт конфигурацию `type: github`,
+   `file: publish.yml`, `repository: Elswer/dsh-agent-informator`,
+   `permissions: publish, stage publish`.
+4. Проверьте: `npm view dsh-agent-informator version` → `0.6.0`.
 
 После этого следующие версии публикуются workflow `.github/workflows/publish.yml`
 по тегу:
